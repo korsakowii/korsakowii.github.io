@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>When Final Output Diff Is Not Rewrite Diff</title>
+    <meta name="description" content="Engineering note on rewrite validation: frozen-input parity between legacy and Spark-native paths, and upstream identity drift across identifier encodings." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/posts/final-output-diff-rewrite-validation.html" />
+    <meta property="og:title" content="When Final Output Diff Is Not Rewrite Diff" />
+    <meta property="og:description" content="Engineering note on rewrite validation: frozen-input parity between legacy and Spark-native paths, and upstream identity drift across identifier encodings." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/final-output-diff-rewrite-validation.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+      <link rel="stylesheet" href="../assets/article-engagement.css" /><script defer src="../assets/article-engagement.js"></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <article class="post">
+        <p class="eyebrow">Engineering Note · Spark Rewrite &amp; Validation</p>
+        <h1>When Final Output Diff Is Not Rewrite Diff</h1>
+        <p class="lede">Freezing input boundaries to separate rewrite behavior from upstream identity drift.</p>
+        <p class="post-disclaimer">Details are generalized and sanitized to preserve confidentiality while keeping the engineering lesson accurate.</p>
+
+        <p>A final-output diff tells you that two runs disagree.</p>
+        <p>It does not tell you where the disagreement entered.</p>
+        <p>That matters during rewrites. When a pipeline has recently changed, the natural suspect is the new code path. In this case, that meant a Spark-native rewrite of a grouped aggregation.</p>
+        <p>The final output did not match the expected shape, so the first question was obvious:</p>
+        <blockquote><p>Did the rewrite change the result?</p></blockquote>
+        <p>The final table alone could not answer that.</p>
+
+        <section class="about-section">
+          <h2>Freeze the input boundary</h2>
+          <p>The useful move was to materialize the input right before the suspected aggregation, then run both paths against that same frozen input:</p>
+          <pre><code>same input snapshot
+↓
+legacy aggregation path
+spark-native aggregation path
+↓
+materialized outputs
+↓
+parity checks</code></pre>
+          <p>Under that boundary, the legacy and Spark-native outputs matched.</p>
+          <p>That changed the investigation. The final output diff was real, but the rewrite was not the cause. The difference had entered upstream.</p>
+          <p>This is the point of frozen-input parity: it turns a broad output mismatch into a narrower question. If two implementations match on the same materialized input, the operator is no longer the main suspect.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Literal equality is not logical identity</h2>
+          <p>The upstream issue was an identity problem.</p>
+          <p>A source identifier could appear in multiple literal forms:</p>
+          <pre><code>decoded
+single-encoded
+double-encoded</code></pre>
+          <p>Logically, those values referred to the same thing. Physically, they were different strings.</p>
+          <p>That mattered because a deduplication step used a key that did not include the field whose representation varied. The dedupe was not wrong with respect to its key. But when several representation variants existed for the same logical entity, the surviving variant could differ across runs.</p>
+          <p>Later, that same field became part of the downstream aggregation grouping set.</p>
+          <p>So the output changed not because the aggregation rewrite was wrong, but because upstream processing allowed different literal representations of the same logical identifier to survive into grouping.</p>
+          <p>The instability came from composition:</p>
+          <pre><code>encoded / decoded variants
++
+dedupe key that omitted the varying field
++
+downstream grouping that used that field
+=
+rerun-idempotency drift</code></pre>
+        </section>
+
+        <section class="about-section">
+          <h2>One-pass smoke tests were not enough</h2>
+          <p>The first smoke test checked whether a decoding function existed and handled simple inputs.</p>
+          <p>Useful, but insufficient.</p>
+          <p>A single decode pass can handle already-decoded and single-encoded values. A double-encoded value may still remain partially encoded after one pass.</p>
+          <p>The production fix needed the composed behavior:</p>
+          <pre><code>trim
+↓
+decode once if encoding is present
+↓
+decode again only if a still-encoded pattern remains
+↓
+fallback to the original value if decoding fails</code></pre>
+          <p>That bounded second pass handled the documented decoded, single-encoded, and double-encoded forms without turning the logic into an unbounded decode loop.</p>
+          <p>Testing a primitive is not the same as testing the production composition.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Fix the right boundary</h2>
+          <p>The fix was not to change the downstream aggregation.</p>
+          <p>The fix was to canonicalize the identifier before deduplication.</p>
+          <p>That placement mattered. Once dedupe selected a survivor, downstream grouping had already inherited that representation. Canonicalizing later would be too late.</p>
+          <p>The safer boundary was earlier:</p>
+          <pre><code>source rows
+↓
+canonicalize identifier representation
+↓
+deduplicate
+↓
+aggregate</code></pre>
+          <p>After canonicalization, decoded, single-encoded, and double-encoded variants collapsed into the same representation before dedupe. The downstream aggregation no longer depended on which literal variant happened to survive.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>The broader lesson</h2>
+          <p>A final-output diff is a symptom, not a root cause.</p>
+          <p>The validation pattern I would use again:</p>
+          <ul>
+            <li>start with the materialized final output</li>
+            <li>if it differs, freeze the input before the suspected operator</li>
+            <li>compare legacy and new paths on that same input</li>
+            <li>if they match, move the boundary upstream</li>
+            <li>inspect identity, dedupe, grouping, and canonicalization assumptions</li>
+          </ul>
+          <p>The core question is not:</p>
+          <blockquote><p>Which operator is wrong?</p></blockquote>
+          <p>It is:</p>
+          <blockquote><p>At which boundary did two logically identical things become physically different?</p></blockquote>
+          <p>In this case, the rewrite was not the diff. The diff came from identity drift upstream.</p>
+        </section>
+      </article>
+      <section class="post-tags" aria-label="Tags"><div class="tag-row"><a class="text-pill" href="../tags/data-reliability.html">Data Reliability</a><a class="text-pill" href="../tags/spark.html">Spark</a><a class="text-pill" href="../tags/data-migration.html">Data Migration</a><a class="text-pill" href="../tags/data-validation.html">Data Validation</a><a class="text-pill" href="../tags/systems-thinking.html">Systems Thinking</a></div></section><p class="post-date-meta blog-date" data-blog-date="posts/final-output-diff-rewrite-validation.html">Published 2026-05-10 · Updated 2026-06-27</p>
+      <p><a class="card-link" href="../blog.html">← Back</a></p>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

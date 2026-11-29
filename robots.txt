@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://korsakowii.github.io/sitemap.xml

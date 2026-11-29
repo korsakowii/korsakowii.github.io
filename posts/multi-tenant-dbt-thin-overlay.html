@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Designing Multi-Tenant dbt Models Without Forking Everything</title>
+    <meta name="description" content="A practical pattern for keeping shared dbt transformation logic centralized while allowing tenant-specific extensions without full project forks or long-term model drift." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/posts/multi-tenant-dbt-thin-overlay.html" />
+    <meta property="og:title" content="Designing Multi-Tenant dbt Models Without Forking Everything" />
+    <meta property="og:description" content="A practical pattern for keeping shared dbt transformation logic centralized while allowing tenant-specific extensions without full project forks or long-term model drift." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/multi-tenant-dbt-thin-overlay.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+      <link rel="stylesheet" href="../assets/article-engagement.css" /><script defer src="../assets/article-engagement.js"></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <p class="post-meta">Engineering Note · Data Platform Architecture</p>
+      <h1>Designing Multi-Tenant dbt Models Without Forking Everything</h1>
+      <p class="lede">A thin-overlay pattern for governed transformation systems.</p>
+      <p class="post-disclaimer">Details are generalized and sanitized to preserve confidentiality while keeping the engineering lesson accurate.</p>
+
+      <p>Multi-tenant analytical systems often start with a shared transformation layer.</p>
+      <p>At first, this works well. A single set of staging models, business transformations, and downstream marts can serve multiple teams or tenants. The logic is centralized, reviewable, and easier to maintain.</p>
+      <p>The problem appears when tenants start to diverge.</p>
+      <p>One tenant needs a custom field. Another needs a slightly different join condition. A partner team wants to extend a downstream model without changing the shared logic for everyone else. These differences may be small individually, but over time they create architectural pressure.</p>
+
+      <section class="about-section"><h2>Three Tempting Options</h2>
+        <p>The common paths all solve part of the problem while creating a longer-term cost.</p>
+        <ul>
+          <li><strong>Fork the full dbt project.</strong> This gives maximum flexibility, but duplicated SQL leads to inconsistent fixes and model drift.</li>
+          <li><strong>Put every condition into the shared model.</strong> This keeps one codebase, but shared logic becomes hard to read and test.</li>
+          <li><strong>Copy selected models into tenant projects.</strong> This is easy in the short term, but ownership, lineage, and dependency boundaries become unclear.</li>
+        </ul>
+        <p>A thin-overlay pattern offers a middle ground.</p>
+        <p>The goal is not to eliminate tenant-specific customization. The goal is to make customization explicit, reviewable, and maintainable.</p>
+      </section>
+
+      <section class="about-section"><h2>The Core Idea</h2>
+        <p>A thin-overlay dbt architecture separates shared transformation logic from tenant-specific extensions.</p>
+        <p>The shared base layer owns canonical logic: common staging, reusable business transformations, and governed shared models. Tenant overlay projects depend on that base layer and override or extend only the models that truly differ.</p>
+        <p>A simplified version looks like this:</p>
+        <pre><code>Shared Base Layer
+  - shared staging models
+  - shared business logic
+  - governed common marts
+
+Tenant Overlay Layer
+  - selected overrides
+  - tenant-specific extensions
+  - downstream custom models
+
+Platform Guardrails
+  - naming conventions
+  - schema routing
+  - tests and validation
+  - dependency documentation
+  - review standards</code></pre>
+        <p>This design keeps common logic centralized while still giving downstream teams a safe place to customize what is genuinely tenant-specific.</p>
+      </section>
+
+      <section class="about-section"><h2>Why Full Forks Do Not Scale</h2>
+        <p>A full fork feels simple at first. A tenant needs custom logic, so the team copies the project and changes what it needs.</p>
+        <p>But full forks create hidden maintenance cost. When shared logic changes, every fork needs to receive the fix. When a bug is discovered in a common model, platform teams must reason about which copies have the same bug, which copies have drifted, and which teams now own the variation.</p>
+        <p>The more successful the platform becomes, the worse this pattern gets.</p>
+        <p>Forking solves today's customization problem by creating tomorrow's governance problem.</p>
+      </section>
+
+      <section class="about-section"><h2>Why Putting Everything Into the Base Layer Also Fails</h2>
+        <p>The opposite extreme is to keep every variation inside the shared base model.</p>
+        <p>This avoids duplication, but it creates another failure mode: the shared model becomes a maze of tenant-specific conditions. Over time, the base layer stops being a clean representation of common business logic. It becomes a place where every exception lives.</p>
+        <p>A shared base layer should represent what is truly shared.</p>
+        <p>Tenant-specific logic should be visible as tenant-specific logic.</p>
+      </section>
+
+      <section class="about-section"><h2>The Thin-Overlay Pattern</h2>
+        <p>A thin overlay preserves the base layer while allowing targeted extension.</p>
+        <p>A tenant overlay project should be small. It should not copy the entire transformation graph. Instead, it should do a few specific things:</p>
+        <ul>
+          <li>Reference shared base models.</li>
+          <li>Override selected models only when necessary.</li>
+          <li>Add tenant-specific downstream models.</li>
+          <li>Use clear schema or naming conventions.</li>
+          <li>Document why an override exists.</li>
+          <li>Keep tests close to customized logic.</li>
+        </ul>
+        <p>The overlay is not a second platform. It is a controlled extension point.</p>
+        <p>That distinction matters. If the overlay becomes a full replacement, the architecture has quietly turned back into a fork.</p>
+      </section>
+
+      <section class="about-section"><h2>Metadata-Aware Modeling</h2>
+        <p>Multi-tenant dbt design is not only about SQL reuse. It is also about metadata.</p>
+        <p>A useful transformation system should make these questions easy to answer:</p>
+        <ul>
+          <li>Which models are shared?</li>
+          <li>Which models are tenant-specific?</li>
+          <li>Which tenant models depend on shared base logic?</li>
+          <li>Which overrides are intentional?</li>
+          <li>Which downstream outputs are safe for analytics users?</li>
+          <li>Who owns the customized layer?</li>
+        </ul>
+        <p>Without metadata clarity, even a clean dbt DAG can become operationally confusing.</p>
+        <p>This is where naming conventions, schema routing, documentation, and dependency visibility become part of the platform design. They are not just style preferences. They are how teams understand and operate the system over time.</p>
+      </section>
+
+      <section class="about-section"><h2>Governance Without Blocking Customization</h2>
+        <p>A governed transformation system should not mean every change goes through the platform team.</p>
+        <p>That does not scale.</p>
+        <p>The better goal is controlled self-service: downstream teams should be able to extend models safely, while the platform team preserves the shared base layer and review standards.</p>
+        <p>In practice, the platform should provide:</p>
+        <ul>
+          <li>A clear base/overlay structure.</li>
+          <li>Examples of acceptable overrides.</li>
+          <li>A guide for adding tenant-specific models.</li>
+          <li>Testing expectations.</li>
+          <li>Review rules for changes that affect shared logic.</li>
+          <li>Documentation that explains ownership boundaries.</li>
+        </ul>
+        <p>This is where architecture and enablement meet.</p>
+        <p>A pattern is only useful if other teams can understand and adopt it.</p>
+      </section>
+
+      <section class="about-section"><h2>A Practical Design Checklist</h2>
+        <p>When designing a multi-tenant dbt system, these questions are useful:</p>
+        <h3>Shared Logic</h3>
+        <ul>
+          <li>What logic is truly common across tenants?</li>
+          <li>Which models should never be copied into tenant projects?</li>
+          <li>How will shared fixes propagate?</li>
+        </ul>
+        <h3>Tenant Customization</h3>
+        <ul>
+          <li>What kinds of differences are allowed in overlays?</li>
+          <li>Should tenants override existing models or only add downstream extensions?</li>
+          <li>How are tenant-specific models named and routed?</li>
+        </ul>
+        <h3>Governance and Operations</h3>
+        <ul>
+          <li>How are overrides documented?</li>
+          <li>Which changes require platform review?</li>
+          <li>Can downstream users tell whether a dataset is shared or tenant-specific?</li>
+          <li>Can the platform team patch shared logic without chasing uncontrolled forks?</li>
+        </ul>
+        <p>These questions help keep the architecture honest.</p>
+      </section>
+
+      <section class="about-section"><h2>The Lesson</h2>
+        <p>The broader lesson is that data platform architecture should make reuse and customization coexist.</p>
+        <p>A well-designed transformation system is not only technically correct. It should also be teachable, reviewable, and safe for other teams to extend.</p>
+        <p>For multi-tenant dbt projects, the goal is not to avoid customization. The goal is to avoid uncontrolled customization.</p>
+        <p>A thin-overlay pattern gives platform teams a practical way to preserve shared business logic, support tenant-specific needs, and reduce long-term model drift.</p>
+        <p>In that sense, multi-tenant dbt design is as much an enablement problem as it is a modeling problem.</p>
+      </section>
+
+      <section class="post-tags" aria-label="Tags"><div class="tag-row"><a class="text-pill" href="../tags/data-platform.html">Data Platform</a><a class="text-pill" href="../tags/data-governance.html">Data Governance</a><a class="text-pill" href="../tags/data-contracts.html">Data Contracts</a><a class="text-pill" href="../tags/metadata.html">Metadata</a></div></section><p class="post-date-meta blog-date" data-blog-date="posts/multi-tenant-dbt-thin-overlay.html">Published 2026-05-10 · Updated 2026-06-27</p>
+
+      <p><a class="card-link" href="../blog.html">← Back</a></p>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

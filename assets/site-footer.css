@@ -1,0 +1,19 @@
+/* Optional action row for the shared site footer. Keep intrinsic sizing so
+   copyright and links stay on one line whenever the text actually fits. */
+.site-footer .site-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: .5rem;
+}
+.site-footer .site-footer-row > p { margin: 0; }
+.site-footer .site-footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline-start: auto;
+  color: inherit;
+  text-decoration: none;
+}
+.site-footer .site-footer-link:hover { color: var(--accent); }
+.site-footer .site-footer-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

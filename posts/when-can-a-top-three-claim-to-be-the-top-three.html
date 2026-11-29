@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>When Can a Top 3 Claim to Be the Top 3?</title>
+    <meta name="description" content="The same hotspot returned different species counts alone and in a batch. How BirdingBuddy verifies that locations can be compared before ranking them." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/posts/when-can-a-top-three-claim-to-be-the-top-three.html" />
+    <meta property="og:title" content="When Can a Top 3 Claim to Be the Top 3?" />
+    <meta property="og:description" content="The same hotspot returned different species counts alone and in a batch. How BirdingBuddy verifies that locations can be compared before ranking them." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/when-can-a-top-three-claim-to-be-the-top-three.html" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/when-can-a-top-three-claim-to-be-the-top-three.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+    <link rel="stylesheet" href="../assets/article-engagement.css" /><script defer src="../assets/article-engagement.js"></script>
+    <style>
+      .post .note-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; margin: 1rem 0 .85rem; }
+      .post .note-table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: .88rem; line-height: 1.48; }
+      .post .note-table caption { text-align: left; font-weight: 600; padding: 0 0 .65rem; color: var(--text); font-size: .86rem; }
+      .post .note-table th, .post .note-table td { text-align: left; vertical-align: top; padding: .7rem .6rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+      .post .note-table thead th { font-size: .78rem; font-weight: 600; background: var(--soft); border-top: 1px solid var(--border); border-bottom: 1px solid #c7d1ca; color: var(--text); }
+      .post .note-table tbody th { font-weight: 560; }
+      .post .note-table .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; overflow-wrap: normal; }
+      .post .note-table thead .number { white-space: normal; }
+      .post .note-table .cell-detail { display: block; color: var(--muted); font-weight: 400; font-size: .78em; margin-top: .12rem; line-height: 1.4; }
+      .post .audit-table .metric-col { width: 52%; }
+      .post .note-figure { margin: 1.1rem 0 1.2rem; }
+      .post .note-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line, #e3e6e3); border-radius: 8px; }
+      .post .note-figure figcaption { margin-top: .6rem; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+      .post .note-figure svg { display: block; width: 100%; max-width: 420px; height: auto; }
+      .post .results-table .metric-col { width: 34%; }
+      .post .table-note { margin: -.35rem 0 .9rem; color: var(--muted); font-size: .77rem; line-height: 1.48; }
+      @media (max-width: 760px) {
+        .post .note-table { font-size: .79rem; line-height: 1.43; }
+        .post .note-table thead th { font-size: .73rem; }
+        .post .note-table th, .post .note-table td { padding: .55rem .35rem; }
+        .post .note-table caption { font-size: .8rem; }
+      }
+    </style>
+    <!-- editorial-seo:start -->
+    <meta property="article:published_time" content="2026-11-27" />
+    <meta property="article:modified_time" content="2026-11-27" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"When Can a Top 3 Claim to Be the Top 3?","datePublished":"2026-11-27","dateModified":"2026-11-27","mainEntityOfPage":"https://korsakowii.github.io/posts/when-can-a-top-three-claim-to-be-the-top-three.html","author":{"@type":"Person","name":"Xiaoyu Yan"}}</script>
+    <!-- editorial-seo:end -->
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <article class="post">
+        <p class="eyebrow">Engineering Note · Data Correctness</p>
+        <h1>When Can a Top 3 Claim to Be the Top 3?</h1>
+        <p class="lede">Why did a query for Resurrection Bay return six species at that location, while requesting it alongside Lowell Point gave 21?</p>
+        <p>In late August 2026, I was building BirdingBuddy&#x27;s goal-based recommendations. One option, Most birds, ranks nearby birding hotspots by the number of distinct species reported in a recent time window.</p>
+        <figure class="note-figure">
+          <img src="../assets/posts/resurrection-bay/san-francisco-most-birds-7-days.png" width="762" height="654" alt="BirdingBuddy’s Most birds tab for a search starting at San Francisco City Hall. The seven-day All ranking shows three hotspots with 105, 81, and 68 reported species." />
+          <figcaption>BirdingBuddy’s Most birds recommendations for a search starting at San Francisco City Hall, ranked by species richness over a seven-day observation window.</figcaption>
+        </figure>
+        <section class="about-section">
+          <h2>The cost of ranking</h2>
+          <p>A ranking is only as good as the candidates it compares. In September, broadening how we found recent hotspots made the candidate sets much larger:</p>
+          <figure class="note-figure">
+            <svg viewBox="0 0 360 186" role="img" aria-labelledby="cand-title cand-desc" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, Segoe UI, sans-serif"><title id="cand-title">Recent hotspot candidates by destination, September 2026</title><desc id="cand-desc">Bar chart of recent hotspot candidates found with 30-day candidate discovery in September 2026: Utqiagvik 6, Seward 43, San Francisco 552.</desc><text x="0" y="15" font-size="14" fill="#202329" text-anchor="start" font-weight="600">Recent hotspot candidates by destination</text><text x="0" y="33" font-size="12" fill="#666d73" text-anchor="start">September 2026 · 30-day candidate discovery</text><text x="0" y="64" font-size="13" fill="#202329" text-anchor="start">Utqia&#x121;vik</text><text x="360" y="64" font-size="13" fill="#202329" text-anchor="end" font-weight="600">6</text><rect x="0" y="72" width="360" height="10" rx="3" fill="#eef0ee"/><rect x="0" y="72" width="3.9130434782608696" height="10" rx="3" fill="#9fb5aa"/><text x="0" y="108" font-size="13" fill="#202329" text-anchor="start">Seward</text><text x="360" y="108" font-size="13" fill="#202329" text-anchor="end" font-weight="600">43</text><rect x="0" y="116" width="360" height="10" rx="3" fill="#eef0ee"/><rect x="0" y="116" width="28.043478260869566" height="10" rx="3" fill="#9fb5aa"/><text x="0" y="152" font-size="13" fill="#202329" text-anchor="start">San Francisco</text><text x="360" y="152" font-size="13" fill="#202329" text-anchor="end" font-weight="600">552</text><rect x="0" y="160" width="360" height="10" rx="3" fill="#eef0ee"/><rect x="0" y="160" width="360.0" height="10" rx="3" fill="#2f725f"/></svg>
+            <figcaption>Recent hotspot candidates found in September 2026 with 30-day candidate discovery. These are candidates found at the time, not all hotspots in each area.</figcaption>
+          </figure>
+          <p>Querying each hotspot separately would mean hundreds of requests whenever someone opened a report, and an earlier test had already hit eBird&#x27;s rate limit. So I tried fetching several hotspots in one request and caching the results in the background. <strong>I set out to make the ranking faster, and found I first had to prove it was right.</strong></p>
+        </section>
+        <section class="about-section">
+          <h2>Same location, different results</h2>
+          <p>On my cruise from Seward toward Kenai Fjords, I saw the scale of Resurrection Bay for myself. When the data later behaved differently from an ordinary hotspot, the size of the bay offered a clue. Revisiting the case, I confirmed that <a href="https://ebird.org/hotspot/L129842">Resurrection Bay</a> is the parent of an eBird <a href="https://support.ebird.org/support/solutions/articles/48001280356">hotspot group</a>. A parent overview summarizes observations from multiple locations.</p>
+          <figure class="note-figure">
+            <img src="../assets/posts/resurrection-bay/resurrection-bay-map-composite.svg" width="1600" height="1120" loading="lazy" alt="Two map views of Resurrection Bay, Alaska: the author's recorded cruise route from Seward toward Kenai Fjords, and the eBird app showing a Resurrection Bay location among many nearby birding hotspots." />
+            <figcaption>Author&#x27;s cruise track (Fog of World / Google) and eBird&#x27;s Resurrection Bay view. The maps give geographic context, not proof of the provider&#x27;s aggregation rules. The screenshot&#x27;s 182 species are all-time, not the 30-day audit.</figcaption>
+          </figure>
+          <p>In a September audit, the ordinary hotspots behaved as expected. Resurrection Bay was different. I asked eBird for the past 30 days of observations, first for Resurrection Bay alone, then for Resurrection Bay and Lowell Point together.</p>
+          <div class="note-table-wrap">
+            <table class="note-table audit-table">
+              <caption>30-day audit, September 2026</caption>
+              <colgroup><col class="metric-col"><col><col></colgroup>
+              <thead><tr><th scope="col"></th><th scope="col" class="number">Individual request</th><th scope="col" class="number">Two-location batch</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Location IDs requested</th><td class="number">1</td><td class="number">2</td></tr>
+                <tr><th scope="row">Distinct location IDs returned</th><td class="number">8</td><td class="number">2</td></tr>
+                <tr><th scope="row">Species assigned to the Resurrection Bay ID</th><td class="number">6</td><td class="number">21</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The individual request returned observations under eight location IDs, six species at Resurrection Bay itself. In the batch, all six were still there, joined by 15 species that had appeared under other IDs. The provider&#x27;s internal aggregation rule was not established.</p>
+          <p>Our validator only checked that every requested ID came back and no unexpected IDs appeared, so it accepted the batch as exact. This is a concrete case of <a href="https://www.kimballgroup.com/2003/03/declaring-the-grain/">declaring the grain</a>: a valid key is not enough if the measurement it identifies changes.</p>
+        </section>
+        <section class="about-section">
+          <h2>Fix the counts before ranking</h2>
+          <p>An exact count now requires an independent single-location request, and records from the earlier source contract are rejected. That made the fix a general rule rather than a special case for Resurrection Bay. To afford one request per hotspot, the proof moved into a shared cache:</p>
+          <figure class="note-figure">
+            <svg viewBox="0 0 360 346" role="img" aria-labelledby="arch-title arch-desc" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, Segoe UI, sans-serif"><title id="arch-title">Simplified architecture of the verified richness cache</title><desc id="arch-desc">In the background, an independent single-location eBird request is made for each hotspot and its location identity is validated. Its species and latest observation times are stored in a shared Cloudflare R2 cache. Seven, fourteen and thirty-day counts are each derived from the same facts and each can feed a ranking that discloses its coverage. The background job refreshes only missing or expired hotspots, and the richness counts in reports are read from the cache rather than fetched from eBird.</desc><text x="180" y="14" font-size="13" fill="#202329" text-anchor="middle" font-weight="600">Background refresh</text><rect x="30" y="24" width="300" height="52" rx="6" fill="#ffffff" stroke="#9fb5aa" stroke-width="1"/><text x="180" y="46" font-size="14" fill="#202329" text-anchor="middle" font-weight="600">eBird single-location request</text><text x="180" y="64" font-size="12" fill="#666d73" text-anchor="middle">independent request per hotspot</text><line x1="180" y1="76" x2="180" y2="88" stroke="#666d73" stroke-width="1.5"/><path d="M174 87 L180 94 L186 87 Z" fill="#666d73"/><rect x="30" y="94" width="300" height="36" rx="6" fill="#ffffff" stroke="#9fb5aa" stroke-width="1"/><text x="180" y="116" font-size="14" fill="#202329" text-anchor="middle" font-weight="600">Validate location identity</text><line x1="180" y1="130" x2="180" y2="142" stroke="#666d73" stroke-width="1.5"/><path d="M174 141 L180 148 L186 141 Z" fill="#666d73"/><rect x="30" y="148" width="300" height="52" rx="6" fill="#2f725f" stroke="#2f725f" stroke-width="1"/><text x="180" y="170" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">Shared cache (Cloudflare R2)</text><text x="180" y="188" font-size="12" fill="#e6efe9" text-anchor="middle">species + latest observation time</text><line x1="180" y1="200" x2="180" y2="212" stroke="#666d73" stroke-width="1.5"/><path d="M174 211 L180 218 L186 211 Z" fill="#666d73"/><rect x="30" y="218" width="92" height="30" rx="5" fill="#eef0ee" stroke="#c8ccc8" stroke-width="1"/><text x="76" y="238" font-size="12.5" fill="#202329" text-anchor="middle">7 days</text><line x1="76" y1="248" x2="76" y2="260" stroke="#666d73" stroke-width="1.5"/><path d="M70 259 L76 266 L82 259 Z" fill="#666d73"/><rect x="134" y="218" width="92" height="30" rx="5" fill="#eef0ee" stroke="#c8ccc8" stroke-width="1"/><text x="180" y="238" font-size="12.5" fill="#202329" text-anchor="middle">14 days</text><line x1="180" y1="248" x2="180" y2="260" stroke="#666d73" stroke-width="1.5"/><path d="M174 259 L180 266 L186 259 Z" fill="#666d73"/><rect x="238" y="218" width="92" height="30" rx="5" fill="#eef0ee" stroke="#c8ccc8" stroke-width="1"/><text x="284" y="238" font-size="12.5" fill="#202329" text-anchor="middle">30 days</text><line x1="284" y1="248" x2="284" y2="260" stroke="#666d73" stroke-width="1.5"/><path d="M278 259 L284 266 L290 259 Z" fill="#666d73"/><rect x="30" y="266" width="300" height="36" rx="6" fill="#ffffff" stroke="#9fb5aa" stroke-width="1"/><text x="180" y="288" font-size="14" fill="#202329" text-anchor="middle" font-weight="600">Rank with coverage disclosure</text><text x="180" y="322" font-size="11.5" fill="#666d73" text-anchor="middle">Only missing or expired hotspots are refreshed.</text><text x="180" y="338" font-size="11.5" fill="#666d73" text-anchor="middle">Report richness counts are read from the cache.</text></svg>
+            <figcaption>Simplified architecture. One validated 30-day response per hotspot supplies every time window.</figcaption>
+          </figure>
+        </section>
+        <section class="about-section">
+          <h2>When is a Top 3 trustworthy?</h2>
+          <p>Verified counts were not enough on their own. The seven-day ranking first withheld results whenever any candidate lacked a verified count, and Resurrection Bay&#x27;s confirmed mismatch near Seward was not expected to resolve with another refresh. We excluded locations confirmed to be non-comparable, but never counted missing, stale or unresolved ones as zero: an unverified hotspot might still outrank the others.</p>
+          <div class="note-table-wrap">
+            <table class="note-table results-table" aria-describedby="results-note">
+              <caption>Seven-day ranking test, September 2026</caption>
+              <colgroup><col class="metric-col"><col><col><col></colgroup>
+              <thead><tr><th scope="col">Destination</th><th scope="col" class="number">Candidates</th><th scope="col" class="number">Verified</th><th scope="col" class="number">Non-comparable</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Seward</th><td class="number">21</td><td class="number">20</td><td class="number">1</td></tr>
+                <tr><th scope="row">San Francisco</th><td class="number">302</td><td class="number">287</td><td class="number">15</td></tr>
+                <tr><th scope="row">Utqia&#x121;vik</th><td class="number">1</td><td class="number">1</td><td class="number">0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-note" id="results-note">Local release-readiness test with live eBird data and a local cache; no missing candidates; not a production deployment. Each destination returned up to three ranked results. The run took 324 live richness requests; warm reruns needed none.</div>
+          <p>Complete coverage then proved too strict for a live product. The ranking now uses the usable verified counts and shows how much of the comparable candidate set they cover, while missing data refreshes in the background. The label makes clear that a partial ranking is not a global Top 3.</p>
+          <p>When working with an external data source, I would start by defining what each measurement represents, comparing independent retrieval paths, and checking whether the returned data supports the intended interpretation. Where the evidence is incomplete, the result should make that limitation visible.</p>
+          <p>We cannot always know how an upstream system produces its data, but we can define and test the conditions under which that data is trustworthy for our own use. What mattered was knowing which measurements we could trust, which locations we could compare, and how far the available evidence could support our conclusions.</p>
+          <p><strong>A trustworthy ranking begins with trustworthy evidence, not with sorting.</strong></p>
+        </section>
+        <section class="about-section" aria-label="Further reading">
+          <h2>Further reading</h2>
+          <ul>
+            <li><a href="https://www.kimballgroup.com/2003/03/declaring-the-grain/">Ralph Kimball, Declaring the Grain (2003)</a> — defining the business meaning of a measurement before modeling it.</li>
+            <li><a href="https://developers.google.com/machine-learning/recommendation/dnn/scoring">Google for Developers, Recommendation Systems: Scoring</a> — comparability of scores across candidate generators; an analogy, not a description of this system.</li>
+          </ul>
+        </section>
+        <section class="post-tags" aria-label="Tags">
+          <div class="tag-row"><a class="text-pill" href="../tags/data-validation.html">Data Validation</a><a class="text-pill" href="../tags/ranking.html">Ranking</a><a class="text-pill" href="../tags/geospatial-data.html">Geospatial Data</a><a class="text-pill" href="../tags/birdingbuddy.html">BirdingBuddy</a></div>
+        </section><p class="post-date-meta blog-date" data-blog-date="posts/when-can-a-top-three-claim-to-be-the-top-three.html">Published 2026-11-27 · Revised 2026-11-27</p>
+        <p><a class="card-link" href="../blog.html">← Back</a></p>
+      </article>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+  </body>
+</html>

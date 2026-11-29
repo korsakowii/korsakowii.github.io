@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy &amp; Analytics | Xiaoyu Yan</title>
+    <meta name="description" content="How this site uses analytics and sharing controls, and how to opt out of analytics." />
+    <link rel="canonical" href="https://korsakowii.github.io/privacy.html" />
+    <link rel="stylesheet" href="assets/styles.css?v=20260627-header-align" />
+    <style>
+      #privacy, #privacy-heading { scroll-margin-top: 6rem; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-wrap">
+        <a class="brand" href="index.html">Xiaoyu Yan</a>
+        <nav>
+          <a href="index.html">Home</a>
+          <a href="projects.html">Projects</a>
+          <a href="blog.html">Notes</a>
+          <a href="methods.html">Methods</a>
+          <a href="about.html">About</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container page narrow" id="privacy">
+      <h1 id="privacy-heading">Privacy &amp; Analytics</h1>
+      <div class="about-section">
+        <p>This site uses GoatCounter to understand which pages are visited and how readers find them. It receives page and referrer information, browser and screen information, and the IP address used to make the request. When sessions are enabled, GoatCounter uses an in-memory mapping for up to eight hours to recognize repeat visits. See <a href="https://www.goatcounter.com/help/privacy">how GoatCounter handles this data</a>.</p>
+        <p>Article pageviews use the canonical article path and referrer origin. Article analytics are skipped on previews, in embedded frames, on URLs with query strings, and when the browser signals Global Privacy Control or Do Not Track. The site currently collects no article engagement or sharing events and displays no readership counts.</p>
+        <p>Sharing controls run on this site. LinkedIn, your email app, or the system share sheet receives the article link when you choose that option. Copy link writes the URL to your clipboard. You can <a href="blog.html#toggle-goatcounter">toggle GoatCounter tracking for this browser</a>.</p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>© <span id="year"></span> Xiaoyu Yan</p>
+      </div>
+    </footer>
+    <script>
+      document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
+  </body>
+</html>

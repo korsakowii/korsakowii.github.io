@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>From Green Runs to Trustworthy Data Movement</title>
+    <meta name="description" content="Engineering note on hardening a partially migrated production data pipeline with clearer summaries, reason codes, and fail-fast ingestion checks." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/posts/from-green-runs-trustworthy-data-movement.html" />
+    <meta property="og:title" content="From Green Runs to Trustworthy Data Movement" />
+    <meta property="og:description" content="Engineering note on hardening a partially migrated production data pipeline with clearer summaries, reason codes, and fail-fast ingestion checks." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/from-green-runs-trustworthy-data-movement.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+      <link rel="stylesheet" href="../assets/article-engagement.css" /><script defer src="../assets/article-engagement.js"></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <article class="post">
+        <p class="eyebrow">Engineering Note · Data Movement Reliability</p>
+        <h1>From Green Runs to Trustworthy Data Movement</h1>
+        <p class="lede">Hardening a partially migrated production data pipeline.</p>
+        <p class="post-disclaimer">Details are generalized and sanitized to preserve confidentiality while keeping the engineering lesson accurate.</p>
+
+        <section class="about-section">
+          <h2>Context</h2>
+          <p>I inherited a production pipeline after it had already been partially migrated.</p>
+          <p>It could run. That was not the same as being production-operable.</p>
+          <p>The remaining work was less about adding features and more about making the run trustworthy: clearer summaries, louder failures, fewer hidden assumptions, and better evidence that data had actually moved.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>What looked wrong</h2>
+          <p>Both CI and production looked green, but not in the same way.</p>
+          <p>CI could execute against the lower-environment data that was already available. Production also completed successfully, but the downstream summary showed zero successful tenants and many empty-input skips.</p>
+          <p>Some tenants can legitimately have no data for a given period, so one empty input is not automatically a failure. But seeing the pattern broadly changed the question from:</p>
+          <pre><code>Why did the transform fail?</code></pre>
+          <p>to:</p>
+          <pre><code>Did ingestion actually load the data the transform expected?</code></pre>
+          <p>The problem was not that the code could not run. The problem was that a successful run did not prove useful output.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Why CI did not close the loop</h2>
+          <p>CI was useful, but limited.</p>
+          <p>It proved that the workflow could execute against available state. It did not prove that the latest production inputs would be discovered and loaded incrementally.</p>
+          <p>That mattered because lower environments did not always mirror the freshest production input window, and a full production-like refresh was slow and expensive.</p>
+          <p>Production investigation also had limits. We did not have unrestricted access to inspect every governed table or upstream input directly.</p>
+          <p>So the pipeline itself needed to answer basic questions:</p>
+          <pre><code>What input did it scan?
+Did it discover what it expected?
+Did it load rows?
+Which tenants were skipped?
+Which input was empty?
+Did any upstream worker fail?</code></pre>
+          <p>Without those signals, a green run was too easy to misread.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>What made the issue visible</h2>
+          <p>The downstream summaries were the first reliable clue.</p>
+          <p>I added clearer tenant-level summaries and empty-input reason codes so the run could distinguish:</p>
+          <pre><code>processed successfully
+skipped because no input was available
+failed because ingestion had a real problem</code></pre>
+          <p>Those reason codes made it clear that the transform was not the first failure point. It was receiving no usable upstream input.</p>
+          <p>Once the run started explaining itself more clearly, several separate problems appeared behind the same symptom.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>What went wrong</h2>
+          <h3>1. A task parameter was shadowed</h3>
+          <p>One ingestion task used a parameter name that also existed at the job level. The job-level value could override the task-specific value, so the task used the wrong input target.</p>
+          <p>The sequence looked like this:</p>
+          <pre><code>wrong ingestion target
+→ expected input not discovered
+→ task exited cleanly
+→ downstream input stayed empty or stale
+→ orchestration still looked green</code></pre>
+
+          <h3>2. A file-metadata assumption changed after migration</h3>
+          <p>The legacy ingestion logic relied on physical file-path metadata.</p>
+          <p>After moving to a governed runtime, that assumption was no longer safe. The code change was small, but the larger point was that migration changed which runtime behaviors could be treated as stable.</p>
+
+          <h3>3. Ingestion errors could be swallowed</h3>
+          <p>An upstream ingestion failure could be logged and then converted into a clean task outcome.</p>
+          <p>That made a real failure look too much like a legitimate no-data case. This was a success-reporting problem as much as an ingestion problem.</p>
+
+          <h3>4. Metadata differed between environments</h3>
+          <p>Another issue surfaced after failures became louder.</p>
+          <p>A metadata lookup depended on runtime table metadata that existed in one environment but not another. The missing-metadata path had not been exercised consistently before production.</p>
+          <p>The subtle part was that the absence path did not behave like a clean null state. It returned a message-like value that could be misread as metadata.</p>
+          <p>The issue was not just missing metadata. It was treating environment-specific metadata as guaranteed runtime state.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Expected empty versus suspicious empty</h2>
+          <p>The pipeline could not simply fail every time an input was empty.</p>
+          <p>Some tenants really do have no data for a period. The useful distinction was:</p>
+          <pre><code>expected empty    → valid skip
+unexpected empty  → fail or alert
+unknown empty     → investigate</code></pre>
+          <p>A skip needed to say more than "empty." It needed to explain whether the empty input looked normal or suspicious.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>What changed</h2>
+          <p>The hardening work included:</p>
+          <pre><code>renaming task-specific parameters
+adding fail-fast checks for suspicious input targets
+replacing fragile file-path metadata usage
+raising ingestion errors instead of swallowing them
+reporting failed ingestion targets
+adding empty-input reason codes
+hardening metadata lookup behavior
+adding a version-controlled fallback contract</code></pre>
+          <p>The practical change was simple:</p>
+          <pre><code>Before:
+the job completed
+
+After:
+the run produced evidence that data movement had actually happened</code></pre>
+        </section>
+
+        <section class="about-section">
+          <h2>Reusable pattern</h2>
+          <p>The pattern I took from this work is:</p>
+          <pre><code>Execution success is not data movement success.
+Data movement success is not data correctness.</code></pre>
+          <p>A production pipeline should keep those signals separate.</p>
+          <p>Good observability does not mean manually checking everything. It means the run emits enough targeted evidence that validation can close quickly, even when the full run is long, production access is limited, and lower environments are not perfectly fresh.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Final takeaway</h2>
+          <p>The migration was not complete when the pipeline turned green.</p>
+          <p>It became production-operable when the run could explain itself: what it scanned, what it loaded, what it skipped, what failed, and whether downstream output reflected real data movement.</p>
+        </section>
+      </article>
+      <section class="post-tags" aria-label="Tags"><div class="tag-row"><a class="text-pill" href="../tags/data-systems.html">Data Systems</a><a class="text-pill" href="../tags/reliability.html">Reliability</a><a class="text-pill" href="../tags/migration.html">Migration</a><a class="text-pill" href="../tags/observability.html">Observability</a></div></section><p class="post-date-meta blog-date" data-blog-date="posts/from-green-runs-trustworthy-data-movement.html">Published 2026-05-10 · Updated 2026-06-27</p>
+      <p><a class="card-link" href="../blog.html">← Back</a></p>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

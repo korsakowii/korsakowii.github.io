@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Xiaoyu Yan | Data Platform Engineer</title>
+    <meta name="description" content="Production data systems field notes on Spark, Databricks, runtime diagnostics, migration reliability, batch pipelines, and AI-assisted engineering review tools." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/" />
+    <meta property="og:title" content="Xiaoyu Yan | Data Platform Engineer" />
+    <meta property="og:description" content="Production data systems field notes on Spark, Databricks, runtime diagnostics, migration reliability, batch pipelines, and AI-assisted engineering review tools." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://korsakowii.github.io/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="google-site-verification" content="hk3ZCHZ_7UKeYVNPp27fysQ5wXjuNK8wPkdOxFastjM" />
+    <link rel="stylesheet" href="assets/styles.css?v=20260627-header-align" />
+      <script data-goatcounter="https://korsakowii.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-wrap">
+        <a class="brand" href="index.html">Xiaoyu Yan</a>
+        <nav>
+          <a aria-current="page" href="index.html">Home</a>
+          <a href="projects.html">Projects</a>
+          <a href="blog.html">Notes</a>
+          <a href="methods.html">Methods</a>
+          <a href="about.html">About</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero container">
+        <div class="hero-grid hero-grid-single">
+          <div class="hero-copy-block">
+            <p class="eyebrow">Data Platform Engineer</p>
+            <h1>Building reliable data infrastructure for AI, analytics, and scientific workflows.</h1>
+            <p class="lede">
+              This site collects field notes from that boundary: correctness, runtime, data ownership, and system design in practice, with a growing focus on reliable data infrastructure for analytics and AI systems.
+            </p>
+            <div class="cta-row">
+              <a class="button" href="posts/data-pipeline-migration-under-changing-conditions.html">Read case study</a>
+              <a class="button ghost" href="blog.html">Browse notes</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="container feature-band">
+        <a class="feature-card" href="posts/data-pipeline-migration-under-changing-conditions.html">
+          <div>
+            <p class="eyebrow">FEATURED CASE STUDY</p>
+            <h2>Stabilizing a Data Pipeline Migration Under Changing Conditions</h2>
+            <p>
+              Long validation cycles, output mismatches, and limited production visibility made the migration less about moving code and more about making each mismatch explainable.
+            </p>
+            <span class="card-link">Read →</span>
+          </div>
+        </a>
+      </section>
+
+      <section class="container section-block">
+        <div class="section-heading">
+          <p class="eyebrow">Engineering Themes</p>
+          <p class="muted">Where these field notes focus.</p>
+        </div>
+        <div class="capability-grid">
+          <a class="capability-card" href="tags/data-reliability.html">
+            <span class="step">01</span>
+            <h3>Runtime Reliability</h3>
+            <p>Debugging production workflows where correctness, reruns, and operational cost interact.</p>
+          </a>
+          <a class="capability-card" href="tags/data-contracts.html">
+            <span class="step">02</span>
+            <h3>Data Contracts</h3>
+            <p>Turning implicit assumptions in support files, schemas, and runtime artifacts into visible contracts.</p>
+          </a>
+          <a class="capability-card" href="tags/spark.html">
+            <span class="step">03</span>
+            <h3>Spark Execution Boundaries</h3>
+            <p>Understanding where Python, Spark-native execution, skew, and materialization costs meet.</p>
+          </a>
+          <a class="capability-card" href="tags/data-migration.html">
+            <span class="step">04</span>
+            <h3>Migration &amp; Modernization</h3>
+            <p>Moving legacy workflows toward cloud-native, version-controlled, and observable data systems.</p>
+          </a>
+        </div>
+      </section>
+
+      <section class="container section-block writing-block">
+        <div class="section-heading">
+          <p class="eyebrow">Notes</p>
+          <p class="muted">Recent notes on production data movement, Spark migration boundaries, and rewrite validation.</p>
+        </div>
+        <div class="writing-grid">
+          <a class="writing-card" href="posts/from-green-runs-trustworthy-data-movement.html">
+            <span>Engineering Note · Data Movement Reliability</span>
+            <h3>From Green Runs to Trustworthy Data Movement</h3>
+            <p>A production data pipeline could run green, but green did not always mean data had moved.</p>
+          </a>
+          <a class="writing-card" href="posts/final-output-diff-rewrite-validation.html">
+            <span>Engineering Note · Spark Rewrite &amp; Validation</span>
+            <h3>When Final Output Diff Is Not Rewrite Diff</h3>
+            <p>Freezing input boundaries to separate rewrite behavior from upstream identity drift.</p>
+          </a>
+          <a class="writing-card" href="posts/shape-parity-semantic-parity.html">
+            <span>Engineering Note · Spark Migration Semantics</span>
+            <h3>Shape Parity Is Not Semantic Parity</h3>
+            <p>How null-safe arithmetic exposed the difference between matching row counts and matching meaning.</p>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container"><p>© <span id="year"></span> Xiaoyu Yan · Data platform and engineering notes.</p></div>
+    </footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

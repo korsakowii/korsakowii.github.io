@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Making SQL Migration Review Deterministic Before Rewriting Anything</title>
+    <meta name="description" content="Engineering note on parse-first inspectability before SQL rewrite automation: deterministic artifacts, graphs, offline checks, and human review gates." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/posts/sql-migration-review-deterministic.html" />
+    <meta property="og:title" content="Making SQL Migration Review Deterministic Before Rewriting Anything" />
+    <meta property="og:description" content="Engineering note on parse-first inspectability before SQL rewrite automation: deterministic artifacts, graphs, offline checks, and human review gates." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/sql-migration-review-deterministic.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+    <link rel="stylesheet" href="../assets/article-engagement.css" /><script defer src="../assets/article-engagement.js"></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <article class="post">
+        <p class="eyebrow">Engineering Note · SQL Migration &amp; Validation</p>
+        <h1>Making SQL Migration Review Deterministic Before Rewriting Anything</h1>
+        <p class="lede">Before AI rewrites legacy SQL, migration review needs one simpler answer first: what exactly are we looking at?</p>
+        <p class="post-disclaimer">This note stays generalized so the reasoning reads clearly without relying on situational particulars.</p>
+
+        <section class="about-section">
+          <h2>Opening</h2>
+          <p>Legacy SQL may look readable while hiding dependency shape, dialect assumptions, and target-readiness risks. Once parsing, graph structure, rewrite readiness, and risk judgment collapse into one opaque step, reviewers lose the ability to compare evidence. They argue from memory, preference, or one-off diffs instead of rerunnable artifacts.</p>
+          <p><strong>Core thesis:</strong> Before AI rewrites SQL, make the source structure inspectable and reproducible.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Problem</h2>
+          <p>Assistive rewriting does not remove the trust problem. A generated query can look plausible while carrying hidden assumptions from prompts, examples, or incomplete context. Reviewers still need deterministic context: parse health, CTE structure, dependency graph, and readiness cues they can rerun.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Principle</h2>
+          <p>Make the migration surface inspectable before rewrite automation.</p>
+          <p><strong>Method</strong></p>
+          <ul>
+            <li>Freeze the input boundary before interpreting outcomes.</li>
+            <li>Parse first; failed or partial parses should be visible.</li>
+            <li>Extract structure: CTEs, dependencies, cyclic hints, and parse-readiness notes.</li>
+            <li>Classify deterministic risks with explicit rule sets.</li>
+            <li>Keep &ldquo;Can we explain this SQL?&rdquo; separate from &ldquo;Should we rewrite it?&rdquo;</li>
+          </ul>
+        </section>
+
+        <section class="about-section">
+          <h2>AgenticSqlConverter</h2>
+          <p><a href="https://github.com/korsakowii/AgenticSqlConverter" target="_blank" rel="noopener noreferrer">AgenticSqlConverter</a> is a validation-first SQL migration toolkit. It currently implements a narrow, offline slice of that workflow: SQLGlot parsing, CTE extraction, lightweight dependency graphing, parse-readiness checks, deterministic readiness signals, and reproducible JSON/Markdown summaries.</p>
+          <p>The bundled <code>examples/migration_case/</code> demo shows the workflow on synthetic SQL fixtures. It is not a turnkey dialect converter; rewrite functionality belongs in later layers with separate tests, contracts, and review boundaries.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Why deterministic artifacts matter</h2>
+          <p>Deterministic artifacts make review repeatable. They let teams compare structural payloads, run snapshot checks in CI, and discuss migration risk from stable evidence rather than screenshots or memory.</p>
+          <p>They also create a safer boundary for AI-assisted work. Models can propose transformations, but reviewers still need to know what changed, which assumptions moved, and whether the target surface is ready—names, schemas, referenced tables, and compatibility are separate validation layers.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Boundaries</h2>
+          <p>This note does not claim:</p>
+          <ul>
+            <li>end-to-end cross-dialect conversion,</li>
+            <li>live analytic validation,</li>
+            <li>semantic equivalence proof,</li>
+            <li>or autonomous migration approval.</li>
+          </ul>
+          <p>Those can be future layers. The first useful layer is deterministic inspectability.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Closing</h2>
+          <p>AI can help propose transformations, but migration trust starts with deterministic evidence. Before asking tooling to rewrite SQL wholesale, expose baseline structure and readiness cues clearly enough for humans and automated checks to reason about.</p>
+          <p>Related project: <strong><a href="https://github.com/korsakowii/AgenticSqlConverter" target="_blank" rel="noopener noreferrer">AgenticSqlConverter</a></strong> — <a href="https://github.com/korsakowii/AgenticSqlConverter" target="_blank" rel="noopener noreferrer">https://github.com/korsakowii/AgenticSqlConverter</a></p>
+        </section>
+
+        <section class="post-tags" aria-label="Tags">
+          <div class="tag-row">
+            <a class="text-pill" href="../tags/sql-modernization.html">SQL Modernization</a>
+            <a class="text-pill" href="../tags/data-migration.html">Data Migration</a>
+            <a class="text-pill" href="../tags/developer-tooling.html">Developer Tooling</a>
+            <a class="text-pill" href="../tags/data-validation.html">Data Validation</a>
+            <a class="text-pill" href="../tags/ai-assisted-engineering.html">AI-Assisted Engineering</a>
+          </div>
+        </section><p class="post-date-meta blog-date" data-blog-date="posts/sql-migration-review-deterministic.html">Published 2026-05-17 · Updated 2026-06-27</p>
+        
+        
+        <p><a class="card-link" href="../blog.html">← Back</a></p>
+      </article>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+  </body>
+</html>

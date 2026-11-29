@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>When Python UDF Becomes the Memory Boundary</title>
+    <meta name="description" content="Engineering note on grouped Python UDF memory boundaries, workload skew, and Spark-native fallback paths." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/posts/python-udf-memory-boundary.html" />
+    <meta property="og:title" content="When Python UDF Becomes the Memory Boundary" />
+    <meta property="og:description" content="Engineering note on grouped Python UDF memory boundaries, workload skew, and Spark-native fallback paths." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/python-udf-memory-boundary.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+      <link rel="stylesheet" href="../assets/article-engagement.css" /><script defer src="../assets/article-engagement.js"></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <article class="post">
+        <p class="eyebrow">Engineering Note · Spark Execution Boundary</p>
+        <h1>When Python UDF Becomes the Memory Boundary</h1>
+        <p class="lede">Why grouped Python logic works until workload shape stops being bounded.</p>
+        <p class="post-disclaimer">Details are generalized and sanitized; numbers are omitted where appropriate to preserve confidentiality while keeping the engineering lesson accurate.</p>
+
+        <p>Python UDFs are not just a syntax choice. They are an execution boundary.</p>
+        <p>That does not mean they are always wrong. In many production pipelines, Python UDFs are the fastest way to express complex business logic that would be difficult or fragile to rewrite immediately in native Spark.</p>
+        <p>The problem begins when the unit of Python execution silently grows beyond the memory boundary.</p>
+        <p>I ran into this pattern in a production batch pipeline where a scoped workload started failing with a Python worker OOM inside a grouped pandas UDF. The code had not suddenly become worse. Instead, upstream ingestion fixes made the input data more complete. More records reached the transform layer, and one large slice crossed the threshold where per-group pandas materialization was no longer safe.</p>
+        <p>The failure was not caused by a new algorithmic mistake. It was caused by the workload finally reaching the shape the old execution boundary could not absorb.</p>
+
+        <section class="about-section">
+          <h2>The real boundary</h2>
+          <p>The important part was that the threshold was not total row count alone.</p>
+          <p>The real boundary was closer to:</p>
+          <pre><code>max rows per group
+× number of columns carried into the group
+× Python serialization overhead
+× Python worker memory</code></pre>
+          <p>For most slices, the grouped pandas path was still acceptable. It was readable, compact, and fast enough. But for the large slice, one or more groups became too large to materialize inside a Python worker.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>A targeted fallback</h2>
+          <p>The response was not to rewrite the entire pipeline.</p>
+          <p>The safer design was a feature-flagged Spark-native fallback for the specific aggregation that hit the memory boundary. The default path remained unchanged. The Spark-native path could be enabled only for high-risk workloads.</p>
+          <p>That created a useful engineering boundary:</p>
+          <pre><code>bounded groups + complex logic
+→ Python / pandas path remains practical
+
+large or skewed groups + memory pressure
+→ Spark-native path becomes safer</code></pre>
+        </section>
+
+        <section class="about-section">
+          <h2>The tradeoff</h2>
+          <p>The Spark-native path solved the failure mode, but it was not automatically faster. On normal slices, it could be slower because Spark had to pay for distributed groupBy, shuffle, window operations, and downstream materialization costs.</p>
+          <p>That tradeoff is exactly why the feature flag mattered.</p>
+          <p>The goal was not to prove Spark is always better than pandas. The goal was to route the right workload to the right execution engine.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>The boundary moved again</h2>
+          <p>Removing the grouped Python boundary did not remove the need for a boundary. It moved it.</p>
+          <p>The Spark-native path stayed inside Spark's lazy execution graph. That made it safer for the risky slice, but it also meant validation needed an explicit materialization point.</p>
+          <p>In the validation harness, both the legacy and Spark-native outputs were written to temporary Delta tables before comparison. The checks then ran against materialized outputs, not against two lazily re-evaluated branches.</p>
+          <p>That made the comparison stable: row counts, key parity, numeric tolerance, string parity, and null-count checks could be evaluated without re-running the original aggregation each time.</p>
+          <p>The lesson was that a rewrite does not eliminate boundaries. It changes where they need to be made explicit.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Takeaway</h2>
+          <p>This changed how I think about applyInPandas. It is safe while group cardinality remains bounded. Once workload skew grows, Python becomes the memory boundary, not the compute engine.</p>
+          <p>The broader lesson is not to ban Python UDFs. It is to make the boundary explicit, observable, and reversible.</p>
+          <p>Explicit means the pipeline knows which path it is using. Observable means logs and runtime signals can show when a slice crosses the boundary. Reversible means the safer path can be enabled for risky workloads without forcing a universal rewrite.</p>
+          <p>The real engineering work is not choosing Python or Spark forever. It is knowing when the boundary has moved.</p>
+        </section>
+      </article>
+      <section class="post-tags" aria-label="Tags"><div class="tag-row"><a class="text-pill" href="../tags/spark.html">Spark</a><a class="text-pill" href="../tags/data-reliability.html">Data Reliability</a><a class="text-pill" href="../tags/pipeline-reliability.html">Pipeline Reliability</a></div></section><p class="post-date-meta blog-date" data-blog-date="posts/python-udf-memory-boundary.html">Published 2026-05-09 · Updated 2026-06-27</p>
+      <p><a class="card-link" href="../blog.html">← Back</a></p>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

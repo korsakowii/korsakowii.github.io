@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stabilizing a Data Pipeline Migration Under Changing Conditions</title>
+    <meta name="description" content="A production data pipeline migration case study on validation throughput, scoped reruns, failure handling, metadata semantics, observability, and runtime behavior under changing data conditions." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/posts/data-pipeline-migration-under-changing-conditions.html" />
+    <meta property="og:title" content="Stabilizing a Data Pipeline Migration Under Changing Conditions" />
+    <meta property="og:description" content="A production data pipeline migration case study on validation throughput, scoped reruns, failure handling, metadata semantics, observability, and runtime behavior under changing data conditions." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/data-pipeline-migration-under-changing-conditions.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+      <link rel="stylesheet" href="../assets/article-engagement.css" /><script defer src="../assets/article-engagement.js"></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <p class="post-meta">Data Infrastructure · Case Study · Project: 2026</p>
+      <h1>Stabilizing a Data Pipeline Migration Under Changing Conditions</h1>
+      <p class="post-disclaimer">Details are generalized and sanitized to preserve confidentiality while keeping the engineering lesson accurate.</p>
+
+      <p>I took ownership of stabilizing a production data pipeline migration after an initial migrated implementation was already in place, while output alignment and validation behavior still needed to be resolved.</p>
+      <p>There were several possible paths at that point: restart the implementation, port more of the existing baseline logic into the new process framework, or stabilize the migrated workflow that already existed. Given the delivery timeline and downstream dependency on the migration becoming usable, the practical path was to harden the existing implementation and make its behavior explainable enough to isolate mismatches.</p>
+      <p>The pipeline could run, but each full validation run took long enough to slow down investigation. Some outputs did not initially line up with expected or baseline behavior, and each mismatch took too long to explain. The stabilization work shifted from "make it faster" to "make it explainable, reproducible, and diagnosable" by making data movement, rerun scope, failure states, and validation boundaries more visible.</p>
+
+      <section class="about-section"><h2>Why Validation Throughput Mattered</h2>
+        <p>Small validation checks were never enough. Passing a narrow slice did not establish confidence across tenants, reporting windows, and data scales.</p>
+        <p>Full validation still mattered because it exercised broader input shapes and longer historical windows. But long runs made every investigation expensive: correctness checks, rerun testing, regression detection, and release confidence all waited on the same slow loop.</p>
+        <p>Some observed runtimes improved after stabilization, but I treated those numbers as operational signals, not controlled benchmark claims. The important point was that long feedback cycles made correctness investigation harder.</p>
+      </section>
+
+      <section class="about-section"><h2>Data Movement Trust</h2>
+        <p>CI could prove that the workflow executed against available lower-environment state. Production could also complete while downstream output was empty or skipped.</p>
+        <p>A green task status was not enough. The pipeline needed summaries, reason codes, and fail-fast ingestion behavior so a run could separate task completion from actual data movement.</p>
+        <p>That made it easier to ask a better question:</p>
+        <blockquote><p>Did data move in the way this run expected?</p></blockquote>
+        <p class="note-link">Related note:
+          <a href="from-green-runs-trustworthy-data-movement.html">From Green Runs to Trustworthy Data Movement</a>
+        </p>
+      </section>
+
+      <section class="about-section"><h2>Rerun and Metadata Semantics</h2>
+        <p>Scoped reruns were necessary to reduce validation cost, but narrower reruns only help when their assumptions are explicit.</p>
+        <p>A targeted rerun can drift from the original run if metadata anchoring, input snapshots, and processing windows are implicit. The goal was to make rerun scope reproducible and explainable, not merely smaller.</p>
+        <p>That meant treating metadata anchors and processing windows as part of the validation contract.</p>
+        <p class="note-link">Related notes:
+          <a href="execution-scope-data-contracts.html">Rerun Scope Is Part of the Data Contract</a> ·
+          <a href="when-support-data-becomes-runtime-infrastructure.html">When Support Data Becomes Runtime Infrastructure</a>
+        </p>
+      </section>
+
+      <section class="about-section"><h2>Runtime Behavior Under More Complete Data</h2>
+        <p>Once ingestion and path issues were corrected, the transform processed more complete input. That changed runtime behavior and exposed scalability issues that had been hidden by incomplete data.</p>
+        <p>Performance work was therefore tied to correctness, not separate from it. Fixing the data path changed the workload shape.</p>
+        <blockquote><p>Fast on incomplete data is not the same as fast on the full input set.</p></blockquote>
+        <p class="note-link">Related note:
+          <a href="python-udf-memory-boundary.html">When Python UDF Becomes the Memory Boundary</a>
+        </p>
+      </section>
+
+      <section class="about-section"><h2>Deterministic Validation Boundaries</h2>
+        <p>Exploratory tools helped with investigation, hypothesis generation, and narrowing the search space. Final migration validation still needed deterministic checks.</p>
+        <p>Row counts alone could create false confidence, so validation boundaries included SQL EXCEPT checks, anti-joins, row-count validation, frozen-input comparisons, and replay inspection.</p>
+        <p>Those checks helped separate real semantic mismatches from noisy investigation signals. They also made it easier to decide whether a mismatch came from the rewrite, upstream identity drift, input completeness, or environment-specific behavior.</p>
+        <p class="note-link">Related notes:
+          <a href="shape-parity-semantic-parity.html">Shape Parity Is Not Semantic Parity</a> ·
+          <a href="final-output-diff-rewrite-validation.html">When Final Output Diff Is Not Rewrite Diff</a>
+        </p>
+      </section>
+
+      <section class="about-section"><h2>Final Synthesis</h2>
+        <p>The valuable outcome was not one runtime number.</p>
+        <p>It was making the system easier to reason about, rerun, validate, and investigate while the surrounding data conditions continued to evolve.</p>
+        <p>Production migrations are complete not when jobs run, but when mismatches can be explained and success and failure states are observable.</p>
+      </section>
+
+      <section class="post-tags" aria-label="Tags"><div class="tag-row"><a class="text-pill" href="../tags/data-platform.html">Data Platform</a><a class="text-pill" href="../tags/databricks.html">Databricks</a><a class="text-pill" href="../tags/data-migration.html">Data Migration</a><a class="text-pill" href="../tags/pipeline-reliability.html">Pipeline Reliability</a><a class="text-pill" href="../tags/observability.html">Observability</a></div></section><p class="post-date-meta blog-date" data-blog-date="posts/data-pipeline-migration-under-changing-conditions.html">Published 2026-05-09 · Updated 2026-06-27</p>
+
+      <p><a class="card-link" href="../blog.html">← Back</a></p>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

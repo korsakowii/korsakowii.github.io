@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Projects | Xiaoyu Yan</title>
+    <meta name="description" content="Selected engineering work in production data pipelines and platform workflows, platform migration, access workflows, reliability, workflow automation, and developer tooling." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/projects.html" />
+    <meta property="og:title" content="Projects | Xiaoyu Yan" />
+    <meta property="og:description" content="Selected engineering work in production data pipelines and platform workflows, platform migration, access workflows, reliability, workflow automation, and developer tooling." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://korsakowii.github.io/projects.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="assets/styles.css?v=20260627-header-align" />
+      <script data-goatcounter="https://korsakowii.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-wrap">
+        <a class="brand" href="index.html">Xiaoyu Yan</a>
+        <nav>
+          <a href="index.html">Home</a>
+          <a aria-current="page" href="projects.html">Projects</a>
+          <a href="blog.html">Notes</a>
+          <a href="methods.html">Methods</a>
+          <a href="about.html">About</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container page">
+      <p class="eyebrow">Projects &amp; Case Studies</p>
+      <p class="muted">Selected field notes from production data systems: migration risk, validation boundaries, runtime behavior, and operational reliability.</p>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <p class="eyebrow">Selected Work</p>
+          <p class="muted">Case notes and project directions.</p>
+        </div>
+
+        <article class="project">
+          <p class="post-meta">DATA PIPELINE RELIABILITY</p>
+          <h2><a href="posts/data-pipeline-migration-under-changing-conditions.html">Stabilizing a Data Pipeline Migration Under Changing Conditions</a></h2>
+          <p>How validation throughput, scoped reruns, failure handling, metadata semantics, and observability shaped a production pipeline migration.</p>
+          <p class="card-meta">production reliability · rerun semantics · cloud workflows</p>
+          <a class="card-link" href="posts/data-pipeline-migration-under-changing-conditions.html">Read →</a>
+        </article>
+
+        <article class="project">
+          <p class="post-meta">RUNTIME ARTIFACT GOVERNANCE</p>
+          <h2><a href="posts/when-support-data-becomes-runtime-infrastructure.html">Runtime Support Artifact Governance</a></h2>
+          <p>A support file looked like reference data, but it controlled execution. I traced repeated processing to drift between reviewed source artifacts and runtime artifacts, then reframed the file as workload-control infrastructure requiring validation and release-boundary ownership.</p>
+          <p class="card-meta">data contracts · runtime artifacts · workload control</p>
+          <a class="card-link" href="posts/when-support-data-becomes-runtime-infrastructure.html">Read →</a>
+        </article>
+
+        <article class="project">
+          <p class="post-meta">SPARK EXECUTION BOUNDARY</p>
+          <h2><a href="posts/python-udf-memory-boundary.html">Memory-Bound Python Aggregation</a></h2>
+          <p>A grouped Python aggregation worked for normal slices but failed on a large skewed workload. The investigation clarified when Python UDFs are practical, when group cardinality becomes the memory boundary, and why a feature-flagged Spark-native fallback can be safer than a universal rewrite.</p>
+          <p class="card-meta">Spark · Python UDFs · workload skew</p>
+          <a class="card-link" href="posts/python-udf-memory-boundary.html">Read →</a>
+        </article>
+
+        <article class="project">
+          <p class="post-meta">MULTI-TENANT TRANSFORMATIONS</p>
+          <h2><a href="posts/multi-tenant-dbt-thin-overlay.html">Multi-Tenant dbt Architecture</a></h2>
+          <p>A multi-tenant transformation system needs a careful boundary between shared models and tenant-specific overrides. The architecture focused on preserving a common transformation layer while allowing controlled customization where business logic diverged.</p>
+          <p class="card-meta">dbt · multi-tenant design · platform maintainability</p>
+          <a class="card-link" href="posts/multi-tenant-dbt-thin-overlay.html">Read →</a>
+        </article>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <p class="eyebrow">Applied Side Projects</p>
+          <p class="muted">Small systems used to test ideas in workflow design and diagnostics.</p>
+        </div>
+
+        <article class="project">
+          <p class="post-meta">SQL MIGRATION · REVIEW HARNESS</p>
+          <h2><a href="posts/sql-migration-review-deterministic.html">AgenticSqlConverter</a></h2>
+          <p>A local-first SQL migration review harness for making legacy query structure inspectable before rewrite automation.</p>
+          <p>It parses SQL, extracts CTE structure, builds dependency graphs, runs parse-readiness checks, and surfaces deterministic migration-risk signals for review.</p>
+          <p class="card-meta">SQL migration · CTE graphing · validation checks</p>
+          <a class="card-link" href="https://github.com/korsakowii/AgenticSqlConverter" target="_blank" rel="noopener noreferrer">Browse AgenticSqlConverter →</a>
+        </article>
+
+        <article class="project">
+          <p class="post-meta">Side Project · Birding Travel · Nature Data</p>
+          <h2>BirdingBuddy / Field Notes</h2>
+          <p>Production web application for destination-aware birding planning.</p>
+          <p>BirdingBuddy connects recent observations, habitat context, seasonal signals, and recommendation logic to help birders plan where and when to look.</p>
+          <p class="card-meta">eBird Data · Seasonality · Decision Support · Trip Planning</p>
+          <a class="card-link" href="https://birdingbuddy.app" target="_blank" rel="noopener noreferrer">Visit BirdingBuddy →</a>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

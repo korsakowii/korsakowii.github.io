@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>When Support Data Becomes Runtime Infrastructure</title>
+    <meta name="description" content="Field note on support data that controls execution scope, hidden repeated work, and runtime contracts in production data pipelines." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/posts/when-support-data-becomes-runtime-infrastructure.html" />
+    <meta property="og:title" content="When Support Data Becomes Runtime Infrastructure" />
+    <meta property="og:description" content="Field note on support data that controls execution scope, hidden repeated work, and runtime contracts in production data pipelines." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/when-support-data-becomes-runtime-infrastructure.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+      <link rel="stylesheet" href="../assets/article-engagement.css" /><script defer src="../assets/article-engagement.js"></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <article class="post">
+        <p class="eyebrow">Engineering Note · Runtime Infrastructure</p>
+        <h1>When Support Data Becomes Runtime Infrastructure</h1>
+        <p class="lede">How source-of-truth drift turned a support file into repeated execution.</p>
+        <p class="post-disclaimer">Details are generalized and sanitized to preserve confidentiality while keeping the engineering lesson accurate.</p>
+
+        <p>A duplicate support-data row did not duplicate the output. It turned one logical slice into multiple physical executions.</p>
+        <p>The file looked like support data: a small participant lookup maintained outside the main transactional dataset. In practice, it behaved as a workload-control input.</p>
+        <p>I ran into this pattern while investigating a scoped rerun in a production batch pipeline I had inherited. The immediate question was narrow: a large slice had previously hit a memory boundary in a grouped Python aggregation, and I added execution-path logging to confirm which aggregation path the rerun was using.</p>
+        <p>The log was meant to answer one question. Instead, it showed repeated processing of the same logical slice.</p>
+
+        <section class="about-section">
+          <h2>Source-of-truth drift</h2>
+          <p>At first, the behavior looked like a retry, a logging artifact, or a path-resolution issue. The confusing part was that the reviewed source copy of the support file showed one row for the slice, while the runtime job behaved as if multiple rows existed.</p>
+          <p>The explanation was source-of-truth drift. The job was not reading the copy I first inspected. It was reading a runtime support artifact in object storage. That runtime artifact still contained multiple rows for the same logical slice, while the reviewed copy had already been cleaned up.</p>
+          <p>That changed the investigation. The issue was not simply duplicate support data. The deeper issue was that a runtime support artifact could drift from the reviewed source copy, and the pipeline had no runtime contract enforcing the intended logical unit of work.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Output-idempotent, compute-non-idempotent</h2>
+          <p>The runtime artifact controlled execution. Each physical row became one unit of work in the pipeline's processing loop. If the same logical slice appeared multiple times, the pipeline read, validated, parsed, transformed, and wrote the same slice multiple times.</p>
+          <p>The output stayed correct because the write was partition-scoped. But the real defect was earlier: the pipeline was scheduling work from an unvalidated runtime artifact.</p>
+          <p>The output was idempotent, but the execution was not free. The pipeline still re-paid the cost of reading, validation, transform, and write work more than once.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>The functional unit of work</h2>
+          <p>The duplicate participant rows were subtle because they were not all byte-identical. Some descriptive fields differed or were missing. But for this transform, those fields were not part of the execution semantics. The pipeline only consumed a small functional key. From the pipeline's point of view, the rows represented the same execution unit.</p>
+          <p>That meant the inherited execution loop was using a physical support-data row as the unit of work, while the logical unit should have been defined by the functional key consumed by the transform.</p>
+          <p>Once a support file determines which slices run, how many times they run, which partitions are written, and how much data is scanned, it is no longer passive reference data. It has become a workload-control input.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Runtime infrastructure</h2>
+          <p>A workload-control input needs stronger guarantees than "the file exists and has the expected columns." It needs uniqueness rules, conflict detection, runtime validation, and traceable deployment.</p>
+          <p>The architectural response was to move the support file into the same release boundary as the pipeline code. Instead of relying on an independently maintained runtime copy in object storage, the pipeline would read a deployed local artifact produced from the reviewed source.</p>
+          <p>The important change was not the storage location itself. It was the release boundary: the runtime input became version-controlled, reviewable, and deployed together with the code that consumed it.</p>
+          <p>The immediate fix boundary was small: deduplicate functionally equivalent rows, log the duplicate count, and fail fast if duplicates conflicted on fields actually consumed by the transform.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Reusable pattern</h2>
+          <p>The reusable pattern is to treat execution-control support data as runtime infrastructure: define the logical unit of work by the functional key the transform consumes, validate uniqueness before scheduling work, fail fast on conflicting duplicates, and deploy runtime support artifacts from reviewed source artifacts.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Takeaway</h2>
+          <p>Not all production defects appear as wrong outputs. Some appear as unexpected repetition, excessive runtime, memory pressure, or operational cost.</p>
+          <p>In this case, correctness hid the defect. Observability exposed the inherited contract gap. The deeper issue was not the duplicate rows themselves. It was that a support file had become part of the execution plan before it had a runtime contract.</p>
+        </section>
+      </article>
+      <section class="post-tags" aria-label="Tags"><div class="tag-row"><a class="text-pill" href="../tags/data-infrastructure.html">Data Infrastructure</a><a class="text-pill" href="../tags/spark.html">Spark</a><a class="text-pill" href="../tags/data-reliability.html">Data Reliability</a><a class="text-pill" href="../tags/data-contracts.html">Data Contracts</a></div></section><p class="post-date-meta blog-date" data-blog-date="posts/when-support-data-becomes-runtime-infrastructure.html">Published 2026-05-08 · Updated 2026-06-27</p>
+      <p><a class="card-link" href="../blog.html">← Back</a></p>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

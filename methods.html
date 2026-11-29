@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Methods | Xiaoyu Yan</title>
+    <meta name="description" content="Working methods from migration, validation, long-running batch systems, and AI-assisted debugging — operational heuristics for production data systems." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/methods.html" />
+    <meta property="og:title" content="Methods | Xiaoyu Yan" />
+    <meta property="og:description" content="Working methods from migration, validation, long-running batch systems, and AI-assisted debugging — operational heuristics for production data systems." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://korsakowii.github.io/methods.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="assets/styles.css?v=20260627-header-align" />
+      <script data-goatcounter="https://korsakowii.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-wrap">
+        <a class="brand" href="index.html">Xiaoyu Yan</a>
+        <nav>
+          <a href="index.html">Home</a>
+          <a href="projects.html">Projects</a>
+          <a href="blog.html">Notes</a>
+          <a aria-current="page" href="methods.html">Methods</a>
+          <a href="about.html">About</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container page">
+      <p class="eyebrow">Methods</p>
+      <p class="muted">Working heuristics from production data systems: validation boundaries, migration risk, runtime behavior, and AI-assisted debugging.</p>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <p class="eyebrow">Operational Heuristics</p>
+        </div>
+
+        <section class="about-section soft-card">
+          <h2>Validation throughput affects correctness confidence</h2>
+          <p>When full validation takes too long to run frequently, correctness becomes difficult to prove operationally. Small validation slices catch obvious regressions, but full runs expose different classes of failures.</p>
+        </section>
+
+        <section class="about-section soft-card">
+          <h2>Incomplete inputs can hide scalability failures</h2>
+          <p>A pipeline can look stable while upstream data is incomplete. Once ingestion starts producing the expected rows, the same transform may face a different cardinality, skew pattern, or memory boundary.</p>
+        </section>
+
+        <section class="about-section soft-card">
+          <h2>Perfect comparisons are often operationally expensive</h2>
+          <p>In large production systems, ideal apples-to-apples benchmarking is not always practical. Runtime observations can still be useful, but only when their scope, input shape, and operational context are made explicit.</p>
+        </section>
+
+        <section class="about-section soft-card">
+          <h2>Deterministic systems define truth boundaries</h2>
+          <p>Models are useful for investigation, hypothesis generation, and narrowing ambiguity. SQL, replayable checks, logs, and deterministic validation remain the source of truth.</p>
+        </section>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <p class="eyebrow">Correctness &amp; Readiness</p>
+        </div>
+
+        <section class="about-section soft-card">
+          <h2>Validate meaning, not just structure</h2>
+          <p>Verify that data retains its intended meaning across transformations and systems.</p>
+        </section>
+
+        <section class="about-section soft-card">
+          <h2>Verify actual outcomes</h2>
+          <p>Establish correctness through independent checks of data and system state.</p>
+        </section>
+
+        <section class="about-section soft-card">
+          <h2>Preserve valid state through failure</h2>
+          <p>Separate preparation from publication and verify recovery boundaries.</p>
+        </section>
+
+        <section class="about-section soft-card">
+          <h2>Match conclusions to evidence</h2>
+          <p>Make data coverage, uncertainty, and validation limits explicit.</p>
+        </section>
+
+        <p>These methods continue to evolve alongside the systems they describe.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shape Parity Is Not Semantic Parity</title>
+    <meta name="description" content="Engineering note on migration parity: when stable group counts and successful jobs still hide NULL propagation and semantic drift in derived totals." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/posts/shape-parity-semantic-parity.html" />
+    <meta property="og:title" content="Shape Parity Is Not Semantic Parity" />
+    <meta property="og:description" content="Engineering note on migration parity: when stable group counts and successful jobs still hide NULL propagation and semantic drift in derived totals." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/shape-parity-semantic-parity.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+      <link rel="stylesheet" href="../assets/article-engagement.css" /><script defer src="../assets/article-engagement.js"></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <article class="post">
+        <p class="eyebrow">Field Notes</p>
+        <h1>Shape Parity Is Not Semantic Parity</h1>
+        <p class="lede">Same group keys and row counts can still mean different derived values after a migration rewrite.</p>
+        <p class="post-disclaimer">Details are generalized and sanitized to preserve confidentiality while keeping the engineering lesson accurate.</p>
+
+        <p>In production, the job completed successfully.</p>
+        <p>A very large input had already been aggregated into a few hundred group-level rows. That part made sense.</p>
+        <p>The next step did not.</p>
+        <p>After the downstream view applied its filters, only about one-tenth of those rows remained.</p>
+        <p>Nothing had crashed. The filters were working as defined. But the drop-off was too concentrated to treat as ordinary filtering.</p>
+        <p>I used the filter as a diagnostic boundary, not as the explanation.</p>
+
+        <section class="about-section">
+          <h2>The filter was a symptom</h2>
+          <p>One early explanation was simple: the view was applying its filters correctly.</p>
+          <p>That was true, but incomplete.</p>
+          <p>The view kept only rows where key measures were non-null and non-zero. That explained where the rows disappeared. It did not explain why so many rows had become ineligible at once.</p>
+          <p>The real question was upstream:</p>
+          <blockquote><p>Which derived value changed in a way that made otherwise valid groups fail the filter?</p></blockquote>
+        </section>
+
+        <section class="about-section">
+          <h2>Shape parity was not enough</h2>
+          <p>The base aggregation produced the same group-row count before and after the fix. The view applied the same filter contract in both cases. The view definition did not change.</p>
+          <p>But the output did:</p>
+          <table>
+            <thead>
+              <tr><th scope="col">Check</th><th scope="col">Before fix</th><th scope="col">After fix</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Base group rows</td><td>unchanged</td><td>unchanged</td></tr>
+              <tr><td>Rows with <code>NULL</code> derived total</td><td>~90%</td><td>0</td></tr>
+              <tr><td>Filtered view output</td><td>~10% of base</td><td>100% of base</td></tr>
+              <tr><td>Rows dropped by other filters</td><td>0</td><td>0</td></tr>
+            </tbody>
+          </table>
+          <p>The recovery mattered because of what it proved: the base shape was stable, but the derived-value semantics had changed.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>The mismatch was in missing-value semantics</h2>
+          <p>I did not start by knowing the full business meaning of the nullable component.</p>
+          <p>I started with the data path:</p>
+          <pre><code>base aggregation rows were present
+↓
+derived total was NULL for most affected rows
+↓
+the view filtered out NULL totals
+↓
+the filtered output collapsed</code></pre>
+          <p>In the affected groups, the primary component was populated. The optional component was <code>NULL</code>.</p>
+          <p>The key question was:</p>
+          <blockquote><p>Did this <code>NULL</code> mean “unknown,” or did it mean “no contribution”?</p></blockquote>
+          <p>The evidence pointed to the second meaning.</p>
+          <p>The missing optional component should have contributed zero. It should not have nullified the whole total.</p>
+          <p>Expected:</p>
+          <pre><code>total = primary_component + 0</code></pre>
+          <p>The Spark-native rewrite expressed it as:</p>
+          <pre><code>total = primary_component + optional_component</code></pre>
+          <p>Under Spark SQL semantics:</p>
+          <pre><code>primary_component + NULL = NULL</code></pre>
+          <p>That behavior is correct. Spark was not broken.</p>
+          <p>The mismatch came from an implicit migration assumption. The legacy path had effectively treated a missing optional contribution as zero. The new Spark expression allowed the missing component to propagate into the derived total.</p>
+          <p>The fix was to encode the missing-as-zero rule directly:</p>
+          <pre><code class="language-python">total = sum(coalesce(primary_component, 0.0) + coalesce(optional_component, 0.0))</code></pre>
+          <p>The important part was not the <code>coalesce</code> function itself. The important part was identifying what the missing component meant here: no contribution, not unknown.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>Validation closed the loop</h2>
+          <p>The decisive comparison was not:</p>
+          <blockquote><p>Did the job succeed?</p></blockquote>
+          <p>or:</p>
+          <blockquote><p>Did the row count match?</p></blockquote>
+          <p>It was:</p>
+          <blockquote><p>Same group rows, same filters, different derived-total distribution.</p></blockquote>
+          <p>Production validation used table history to compare the pre-fix and post-fix states.</p>
+          <p>Before the fix, roughly 90% of rows had <code>NULL</code> derived totals. After the fix, that count dropped to zero. The filtered output recovered from roughly 10% of the base output to the full slice. The view filters stayed unchanged.</p>
+          <p>That made the closure empirical, not inferred.</p>
+        </section>
+
+        <section class="about-section">
+          <h2>The broader lesson</h2>
+          <p>A migration can preserve schemas, group keys, row counts, and successful job status while still changing the meaning of a derived value.</p>
+          <p>Shape parity tells you whether the same records exist. Semantic parity tells you whether those records still mean the same thing.</p>
+          <p>For migrations that rewrite aggregation or arithmetic across execution engines, I would check:</p>
+          <ul>
+            <li><code>NULL</code> distributions on high-impact derived columns</li>
+            <li>value distributions before and after the rewrite</li>
+            <li>filter attribution for dropped rows</li>
+            <li>pre-fix vs post-fix comparison using stable snapshots or table history</li>
+          </ul>
+          <p>The goal is not to distrust the new engine. It is to find the implicit contracts that the old path carried silently.</p>
+          <p>In this case, Spark did what Spark should do. The migration became correct only after the missing-as-zero semantic was made explicit.</p>
+        </section>
+      </article>
+      <section class="post-tags" aria-label="Tags"><div class="tag-row"><a class="text-pill" href="../tags/data-reliability.html">Data Reliability</a><a class="text-pill" href="../tags/databricks.html">Databricks</a><a class="text-pill" href="../tags/spark.html">Spark</a><a class="text-pill" href="../tags/data-migration.html">Data Migration</a><a class="text-pill" href="../tags/data-validation.html">Data Validation</a><a class="text-pill" href="../tags/systems-thinking.html">Systems Thinking</a></div></section><p class="post-date-meta blog-date" data-blog-date="posts/shape-parity-semantic-parity.html">Published 2026-05-09 · Updated 2026-06-27</p>
+      <p><a class="card-link" href="../blog.html">← Back</a></p>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

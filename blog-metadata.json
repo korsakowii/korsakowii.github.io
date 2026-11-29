@@ -1,0 +1,148 @@
+{
+  "posts": {
+    "posts/access-control-data-workflow.html": {
+      "title": "Treating Access Control as a Reviewable Workflow",
+      "published": "2026-05-03",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/data-pipeline-migration-under-changing-conditions.html": {
+      "title": "Stabilizing a Data Pipeline Migration Under Changing Conditions",
+      "published": "2026-05-09",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/execution-scope-data-contracts.html": {
+      "title": "Rerun Scope Is Part of the Data Contract",
+      "published": "2026-05-03",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/fail-hard-ingestion-scoped-reruns.html": {
+      "title": "Fail Fast in Ingestion, Rerun Narrowly After Fix",
+      "published": "2026-05-04",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/file-path-metadata-lakehouse-pipeline.html": {
+      "title": "File Path Metadata in Lakehouse Pipelines",
+      "published": "2026-05-04",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/final-output-diff-rewrite-validation.html": {
+      "title": "When Final Output Diff Is Not Rewrite Diff",
+      "published": "2026-05-10",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/from-green-runs-trustworthy-data-movement.html": {
+      "title": "From Green Runs to Trustworthy Data Movement",
+      "published": "2026-05-10",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/multi-tenant-dbt-thin-overlay.html": {
+      "title": "Designing Multi-Tenant dbt Models Without Forking Everything",
+      "published": "2026-05-10",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/osi-system-boundaries.html": {
+      "title": "What the OSI Model Taught Me About System Boundaries",
+      "published": "2026-05-09",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/python-udf-memory-boundary.html": {
+      "title": "When Python UDF Becomes the Memory Boundary",
+      "published": "2026-05-09",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/shape-parity-semantic-parity.html": {
+      "title": "Shape Parity Is Not Semantic Parity",
+      "published": "2026-05-09",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/sql-conversion-ai-assisted-engineering.html": {
+      "title": "Inspecting Legacy SQL Before Migration",
+      "published": "2026-05-03",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/sql-migration-review-deterministic.html": {
+      "title": "Making SQL Migration Review Deterministic Before Rewriting Anything",
+      "published": "2026-05-17",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/when-can-a-top-three-claim-to-be-the-top-three.html": {
+      "title": "When Can a Top 3 Claim to Be the Top 3?",
+      "published": "2026-11-27",
+      "updated": "2026-11-27",
+      "month": "2026-11",
+      "archiveYear": "2026",
+      "published_at": "2026-11-27",
+      "revised_at": "2026-11-27"
+    },
+    "posts/when-does-storage-actually-matter.html": {
+      "title": "When Does Storage Actually Matter?",
+      "published": "2026-11-27",
+      "updated": "2026-11-28",
+      "month": "2026-11",
+      "archiveYear": "2026",
+      "published_at": "2026-11-27",
+      "revised_at": "2026-11-28"
+    },
+    "posts/when-support-data-becomes-runtime-infrastructure.html": {
+      "title": "When Support Data Becomes Runtime Infrastructure",
+      "published": "2026-05-08",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    },
+    "posts/workflow-parameters-override-notebook-defaults.html": {
+      "title": "When Scheduled Parameters Override Interactive Defaults",
+      "published": "2026-05-04",
+      "updated": "2026-06-27",
+      "month": "2026-05",
+      "archiveYear": "2026"
+    }
+  },
+  "archives": {
+    "2026": [
+      "posts/access-control-data-workflow.html",
+      "posts/data-pipeline-migration-under-changing-conditions.html",
+      "posts/execution-scope-data-contracts.html",
+      "posts/fail-hard-ingestion-scoped-reruns.html",
+      "posts/file-path-metadata-lakehouse-pipeline.html",
+      "posts/final-output-diff-rewrite-validation.html",
+      "posts/from-green-runs-trustworthy-data-movement.html",
+      "posts/multi-tenant-dbt-thin-overlay.html",
+      "posts/osi-system-boundaries.html",
+      "posts/python-udf-memory-boundary.html",
+      "posts/shape-parity-semantic-parity.html",
+      "posts/sql-conversion-ai-assisted-engineering.html",
+      "posts/sql-migration-review-deterministic.html",
+      "posts/when-can-a-top-three-claim-to-be-the-top-three.html",
+      "posts/when-does-storage-actually-matter.html",
+      "posts/when-support-data-becomes-runtime-infrastructure.html",
+      "posts/workflow-parameters-override-notebook-defaults.html"
+    ]
+  }
+}

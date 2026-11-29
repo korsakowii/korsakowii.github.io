@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What the OSI Model Taught Me About System Boundaries</title>
+    <meta name="description" content="Study note on the OSI model as a metaphor for debugging, ownership, and failure boundaries in production systems." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/posts/osi-system-boundaries.html" />
+    <meta property="og:title" content="What the OSI Model Taught Me About System Boundaries" />
+    <meta property="og:description" content="Study note on the OSI model as a metaphor for debugging, ownership, and failure boundaries in production systems." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://korsakowii.github.io/posts/osi-system-boundaries.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+      <link rel="stylesheet" href="../assets/article-engagement.css" /><script defer src="../assets/article-engagement.js"></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <article class="post">
+        <p class="eyebrow">Study Note · Network Management</p>
+        <h1>What the OSI Model Taught Me About System Boundaries</h1>
+        <p class="lede">How a networking model became a way to reason about debugging, ownership, and failure boundaries in production systems.</p>
+
+        <p>The OSI model is often introduced as seven layers to memorize: physical, data link, network, transport, session, presentation, and application.</p>
+        <p>I found it more useful as a way to think.</p>
+        <p>In class, the model can look like a networking diagram. In practice, the more useful question is not only “which layer is this?” but “which boundary is this failure crossing?”</p>
+        <p>When something fails, the visible symptom is rarely the full explanation.</p>
+        <p>A package that does not arrive is not always a delivery-person problem. The address may be wrong. The seller may not have shipped it. The package may be stuck at a sorting center. The route may have changed. The building may require access. The final notification may never reach the recipient.</p>
+        <p>The visible failure is simple: the package is missing.</p>
+        <p>The actual failure can belong to many different layers.</p>
+        <p>Debugging production systems often has the same shape.</p>
+        <p>A failed workflow may look like a code problem, but the cause can sit elsewhere: source data, network access, authentication, runtime parameters, orchestration, transformation logic, downstream assumptions, or missing observability.</p>
+        <p>That is what made the OSI model useful to me. Not as a perfect diagram for every real system, but as a reminder that a visible symptom does not identify the failing layer.</p>
+        <p>Layered thinking slows down the impulse to blame the most visible component.</p>
+        <p>In networking, a browser error does not automatically mean the application is broken. The issue may come from DNS, routing, transport, encryption, session handling, or application logic. Each layer has its own contracts, evidence, and failure modes.</p>
+        <p>In data systems, the same principle applies.</p>
+        <p>A missing output table may not mean the transformation failed. The source may not have arrived. The schema may have drifted. Permissions may have changed. A runtime parameter may have pointed to the wrong slice. A scheduled job may have overridden an interactive default. A downstream check may have interpreted a valid empty result as a failure.</p>
+        <p>The hard part is not only fixing the problem.</p>
+        <p>The hard part is asking where the problem actually belongs.</p>
+        <p>For me, this became the most valuable lesson of the OSI model: system boundaries are not academic diagrams. They are debugging tools. They help separate where a failure is observed from where it was introduced.</p>
+        <p>Those two are often different.</p>
+        <p>A downstream user may observe missing data, but the cause may be upstream ingestion. A transformation may throw the error, but the contract may have been broken by runtime configuration. A pipeline may fail in one task, but the actual weakness may be that no earlier layer validated its assumptions.</p>
+        <p>Good debugging questions start to sound like boundary questions:</p>
+
+        <pre><code>Where is the failure observed?
+Where was it introduced?
+Which layer owns the contract?
+Which layer has the evidence?
+Which layer can prevent this from happening again?</code></pre>
+
+        <p>This is also why system boundaries matter beyond networking. They clarify ownership. They make handoffs visible. They help teams avoid arguing from symptoms alone.</p>
+        <p>A layered model does not remove complexity.</p>
+        <p>It gives complexity a map.</p>
+        <p>The OSI model taught me that engineering judgment is often the ability to pause before fixing the closest thing. The closest thing is not always the broken thing.</p>
+        <p>In an AI-assisted engineering workflow, this matters even more. AI can generate code, suggest patches, and summarize logs quickly. But if the problem is framed at the wrong layer, faster execution only produces faster confusion.</p>
+        <p>The human work is still to define the boundary.</p>
+        <p>What layer are we debugging?</p>
+        <p>What contract was expected?</p>
+        <p>What evidence do we trust?</p>
+        <p>What should be made observable next time?</p>
+        <p>That kind of layered thinking travels far beyond networking. It applies to data pipelines, platform migrations, access control, workflow orchestration, and any system where the visible failure is only the final stop in a longer route.</p>
+        <p>The OSI model gave me more than a vocabulary for networks.</p>
+        <p>It gave me a way to ask better debugging questions.</p>
+      </article>
+      <section class="post-tags" aria-label="Tags"><div class="tag-row"><a class="text-pill" href="../tags/network-management.html">Network Management</a><a class="text-pill" href="../tags/systems-thinking.html">Systems Thinking</a><a class="text-pill" href="../tags/data-reliability.html">Data Reliability</a></div></section><p class="post-date-meta blog-date" data-blog-date="posts/osi-system-boundaries.html">Published 2026-05-09 · Updated 2026-06-27</p>
+      <p><a class="card-link" href="../blog.html">← Back</a></p>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Published: 2026-05 | Xiaoyu Yan</title>
+    <meta name="description" content="Engineering notes published in 2026-05." />
+    <meta name="author" content="Xiaoyu Yan" />
+    <link rel="canonical" href="https://korsakowii.github.io/tags/2026-05.html" />
+    <meta property="og:title" content="Published: 2026-05 | Xiaoyu Yan" />
+    <meta property="og:description" content="Engineering notes published in 2026-05." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://korsakowii.github.io/tags/2026-05.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="../assets/styles.css?v=20260627-header-align" />
+    <script data-goatcounter="https://korsakowii.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+  </head>
+  <body>
+    <header class="site-header"><div class="container nav-wrap"><a class="brand" href="../index.html">Xiaoyu Yan</a><nav><a href="../index.html">Home</a><a href="../projects.html">Projects</a><a aria-current="page" href="../blog.html">Notes</a><a href="../methods.html">Methods</a><a href="../about.html">About</a></nav></div></header>
+    <main class="container page narrow">
+      <p class="eyebrow">Month Index</p>
+      <h1>Published: 2026-05</h1>
+      <p class="page-summary">Engineering notes published in 2026-05.</p>
+      <ul class="tag-article-list">
+        <li><a href="../posts/sql-migration-review-deterministic.html">Making SQL Migration Review Deterministic Before Rewriting Anything</a><p>Before AI rewrites legacy SQL, make review inspectable first: deterministic payloads, graphs, and readiness cues—not assumption-heavy diffs alone.</p></li>
+        <li><a href="../posts/multi-tenant-dbt-thin-overlay.html">Designing Multi-Tenant dbt Models Without Forking Everything</a><p>A practical pattern for keeping shared dbt transformation logic centralized while allowing tenant-specific extensions without full project forks or long-term model drift.</p></li>
+        <li><a href="../posts/from-green-runs-trustworthy-data-movement.html">From Green Runs to Trustworthy Data Movement</a><p>A production data pipeline could run green, but green did not always mean data had moved. This note traces how clearer summaries, reason codes, and fail-fast ingestion checks turned a partially migrated workflow into a more trustworthy production system.</p></li>
+        <li><a href="../posts/final-output-diff-rewrite-validation.html">When Final Output Diff Is Not Rewrite Diff</a><p>Freezing input boundaries to separate rewrite behavior from upstream identity drift.</p></li>
+        <li><a href="../posts/shape-parity-semantic-parity.html">Shape Parity Is Not Semantic Parity</a><p>When base group counts stay stable but derived totals drift, downstream filters can collapse the output without a failed job.</p></li>
+        <li><a href="../posts/data-pipeline-migration-under-changing-conditions.html">Stabilizing a Data Pipeline Migration Under Changing Conditions</a><p>How validation throughput, scoped reruns, failure handling, metadata semantics, and observability shaped a production pipeline migration.</p></li>
+        <li><a href="../posts/osi-system-boundaries.html">What the OSI Model Taught Me About System Boundaries</a><p>How a networking model became a way to reason about debugging, ownership, and failure boundaries in production systems.</p></li>
+        <li><a href="../posts/python-udf-memory-boundary.html">When Python UDF Becomes the Memory Boundary</a><p>Why grouped Python logic works until workload shape stops being bounded.</p></li>
+        <li><a href="../posts/when-support-data-becomes-runtime-infrastructure.html">When Support Data Becomes Runtime Infrastructure</a><p>How a correct output hid repeated work in a production data pipeline.</p></li>
+        <li><a href="../posts/fail-hard-ingestion-scoped-reruns.html">Fail Fast in Ingestion, Rerun Narrowly After Fix</a><p>Why strict required-input failures and narrow reruns should be designed together.</p></li>
+        <li><a href="../posts/file-path-metadata-lakehouse-pipeline.html">File Path Metadata in Lakehouse Pipelines</a><p>Use ingestion-source metadata for lineage instead of runtime context assumptions.</p></li>
+        <li><a href="../posts/workflow-parameters-override-notebook-defaults.html">When Scheduled Parameters Override Interactive Defaults</a><p>A short checklist for debugging parameter precedence between interactive and scheduled runs.</p></li>
+        <li><a href="../posts/sql-conversion-ai-assisted-engineering.html">Inspecting Legacy SQL Before Migration</a><p>Using parsing and dependency mapping to make legacy SQL easier to review before Databricks migration.</p></li>
+        <li><a href="../posts/execution-scope-data-contracts.html">Rerun Scope Is Part of the Data Contract</a><p>Why rerun scope, support-data snapshots, and processing windows must be explicit in batch workflows.</p></li>
+        <li><a href="../posts/access-control-data-workflow.html">Treating Access Control as a Reviewable Workflow</a><p>How request planning, review, audit records, and human approval improve access-control operations.</p></li>
+      </ul>
+      <p><a class="card-link" href="../blog.html">← Back</a></p>
+    </main>
+    <footer class="site-footer"><div class="container"><p>© <span id="year"></span> Xiaoyu Yan</p></div></footer>
+    <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  </body>
+</html>

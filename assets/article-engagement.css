@@ -1,0 +1,88 @@
+/* Article typography: one scale for prose, lists, and supporting references. */
+main.page.narrow {
+  --article-body-size: 0.9375rem;
+  --article-reference-size: 0.875rem;
+  --article-reference-heading-size: 1rem;
+  --type-body: var(--article-body-size);
+  font-size: var(--article-body-size);
+}
+
+main.page.narrow section[aria-label="Further reading"] {
+  --type-body: var(--article-reference-size);
+  font-size: var(--article-reference-size);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+main.page.narrow section[aria-label="Further reading"] :is(h2, h3) {
+  font-size: var(--article-reference-heading-size);
+}
+
+/* Shared layout for figures and tables on article pages. */
+main :is(figure, table) {
+  margin-inline: auto;
+}
+
+main img,
+main figure svg {
+  display: block;
+  max-inline-size: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+main figcaption {
+  max-inline-size: 65ch;
+  margin-inline: auto;
+  text-align: center;
+}
+
+/* Article-local, lightweight sharing controls. */
+.article-share { margin: 0.2rem 0 0; }
+
+.article-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.article-share-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted, #666d73);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.article-share-actions :is(a, button):is(:hover, :focus-visible) {
+  color: var(--text, #202329);
+}
+
+.article-share-actions :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.article-share-actions svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.article-share-status { display: block; font-size: 0.8rem; }
+.article-share-status:not(:empty) { margin-top: 0.5rem; }
+.article-share input { width: 100%; max-width: 100%; margin-top: 0.5rem; box-sizing: border-box; font: inherit; }
